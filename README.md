@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Binte Rashida Quran Academy
 
-## Getting Started
+Full-stack Next.js (App Router, TypeScript) + Tailwind CSS + Supabase web application for **Binte Rashida Quran Academy**.
 
-First, run the development server:
+## Brand Assets
+Drop your exported logo files into `public/images/`:
+- `public/images/logo-light.png` (for light backgrounds / header)
+- `public/images/logo-dark.png` (for dark backgrounds / footer)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+The `BrandLogo` component automatically loads them and falls back cleanly to a serif wordmark if they are not yet present.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Quick Start
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy `.env.example` to `.env.local` and fill in your Supabase and email credentials (Resend or SMTP).
+3. Run the database schema and seed scripts in your Supabase SQL Editor:
+   - `supabase/schema.sql`
+   - `supabase/seed.sql`
+4. Start the development server:
+   ```bash
+   npm run dev
+   ```
+5. Open:
+   - Public Landing Page: `/`
+   - Admin & Teacher Dashboard: `/admin`
+   - Parent Portal: `/portal`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## API Routes
+- `GET /api/programs` — Returns active academy programs, FAQs, and published testimonials.
+- `POST /api/trials` — Validates with Zod, applies IP rate limiting, saves to `trial_requests`, generates a unique `BRQA-XXXXXX` code, and sends confirmation emails.
+- `POST /api/admin/attendance` — Records student attendance and triggers a missed-class parent email alert when marked `absent`.
+- `POST /api/admin/trials/convert` — Converts an approved trial request into an active `students` record.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment (Vercel)
+Push this repository to GitHub, import it into Vercel, add the environment variables from `.env.example`, and deploy.
