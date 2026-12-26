@@ -298,10 +298,10 @@ export function AcademyLanding({
 
           <div className="hidden lg:flex items-center gap-3">
             <Link
-              href="/portal"
+              href="/parents"
               className="text-sm font-medium text-[#4B7268] hover:text-[#27403A] px-3 py-2 transition-colors"
             >
-              Portal
+              Parents
             </Link>
             <button
               type="button"
@@ -341,16 +341,10 @@ export function AcademyLanding({
             ))}
             <div className="pt-2 flex flex-col gap-2 border-t border-[#B1D3B9]/50">
               <Link
-                href="/portal"
+                href="/parents"
                 className="py-2.5 px-3 rounded-lg text-sm font-medium text-[#4B7268] hover:bg-[#E6F2DD]"
               >
                 Parent Portal
-              </Link>
-              <Link
-                href="/admin"
-                className="py-2.5 px-3 rounded-lg text-sm font-medium text-[#4B7268] hover:bg-[#E6F2DD]"
-              >
-                Admin Dashboard
               </Link>
               <button
                 type="button"
@@ -1296,13 +1290,8 @@ export function AcademyLanding({
                 </li>
               ))}
               <li>
-                <Link href="/portal" className="hover:text-white transition-colors">
+                <Link href="/parents" className="hover:text-white transition-colors">
                   Parent Portal
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin" className="hover:text-white transition-colors">
-                  Admin Dashboard
                 </Link>
               </li>
             </ul>

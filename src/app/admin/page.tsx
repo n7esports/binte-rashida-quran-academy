@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -10,12 +10,14 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileText,
+  LogOut,
   MessageCircle,
   Star,
   UserPlus,
   Users,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { LoginGate } from '@/components/LoginGate';
 import { FALLBACK_PROGRAMS, FALLBACK_TESTIMONIALS, buildWhatsAppUrl } from '@/lib/data';
 import type { AttendanceStatus, TrialStatus } from '@/lib/types';
 
@@ -108,11 +110,26 @@ const INITIAL_STUDENTS: DemoStudent[] = [
 ];
 
 export default function AdminDashboardPage() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('trials');
   const [trialFilter, setTrialFilter] = useState<'all' | TrialStatus>('all');
   const [trials, setTrials] = useState<DemoTrial[]>(INITIAL_TRIALS);
   const [students, setStudents] = useState<DemoStudent[]>(INITIAL_STUDENTS);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((d) => setAuthenticated(Boolean(d.authenticated && d.role === 'admin')))
+      .catch(() => setAuthenticated(false))
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  async function handleLogout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setAuthenticated(false);
+  }
 
   // Progress report quick publisher state
   const [reportStudentId, setReportStudentId] = useState(INITIAL_STUDENTS[0].id);
@@ -213,6 +230,25 @@ export default function AdminDashboardPage() {
     trialFilter === 'all' ? trials : trials.filter((t) => t.status === trialFilter);
   const pendingCount = trials.filter((t) => t.status === 'pending').length;
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen dot-pattern-surface flex items-center justify-center text-sm text-[#4B7268]">
+        Loading...
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <LoginGate
+        role="admin"
+        title="Admin Login"
+        subtitle="Sign in with your Admin Login ID and password to manage trials, students, and attendance."
+        onSuccess={() => setAuthenticated(true)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen dot-pattern-surface text-[#27403A]">
       <header className="bg-[#FAFDF8]/95 backdrop-blur-md border-b border-[#B1D3B9] sticky top-0 z-30">
@@ -227,10 +263,10 @@ export default function AdminDashboardPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link
-              href="/portal"
+              href="/parents"
               className="text-sm font-medium text-[#4B7268] hover:text-[#27403A]"
             >
-              Parent Portal
+              Parents
             </Link>
             <Link
               href="/"
@@ -239,6 +275,14 @@ export default function AdminDashboardPage() {
               <ArrowLeft className="w-4 h-4" />
               Website
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-full bg-[#4B7268] text-white hover:bg-[#27403A] cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              Sign Out
+            </button>
           </div>
         </div>
       </header>

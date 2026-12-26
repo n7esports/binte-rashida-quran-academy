@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FALLBACK_PROGRAMS } from '@/lib/data';
-import { buildTrialConfirmationEmail, sendEmail } from '@/lib/email';
 import { checkRateLimit, generateReferenceCode } from '@/lib/rate-limit';
 import { createAdminSupabase, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { trialRequestSchema } from '@/lib/validation';
@@ -70,36 +69,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const emailContent = buildTrialConfirmationEmail({
-    referenceCode,
-    parentName: input.parent_name,
-    studentName: input.student_name,
-    programTitle,
-    weeklyFrequency: input.weekly_frequency,
-    preferredDays: input.preferred_days,
-    timeWindow: input.time_window,
-    adhdSupport: input.adhd_support_requested,
-  });
-
-  const recipients: string[] = [];
-  if (input.contact_info.includes('@')) {
-    recipients.push(input.contact_info);
-  }
-  if (process.env.ACADEMY_NOTIFICATION_EMAIL) {
-    recipients.push(process.env.ACADEMY_NOTIFICATION_EMAIL);
-  }
-
-  const emailResult =
-    recipients.length > 0
-      ? await sendEmail({ to: recipients, ...emailContent })
-      : { sent: false, provider: 'none' };
-
   return NextResponse.json(
     {
       reference_code: referenceCode,
       program_title: programTitle,
       persisted,
-      email_sent: emailResult.sent,
       summary: {
         parent_name: input.parent_name,
         contact_info: input.contact_info,
