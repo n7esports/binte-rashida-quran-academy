@@ -354,3 +354,32 @@ create policy "Staff can manage progress reports" on public.progress_reports
   for all to authenticated
   using (public.is_staff())
   with check (public.is_staff());
+
+-- ----------------------------------------------------------------------------
+-- 9. Username-based Parent Accounts & Trial Phone/Email Columns
+--    (Safe to re-run on an existing database)
+-- ----------------------------------------------------------------------------
+alter table public.trial_requests
+  add column if not exists phone_whatsapp text,
+  add column if not exists email text;
+
+create table if not exists public.parent_accounts (
+  id uuid primary key default gen_random_uuid(),
+  username text not null unique,
+  password_hash text not null,
+  full_name text not null,
+  email text,
+  phone_whatsapp text,
+  student_name text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_parent_accounts_username on public.parent_accounts (lower(username));
+
+alter table public.parent_accounts enable row level security;
+
+-- Only server-side service_role (admin API routes) manages parent_accounts directly.
+-- No public anon/authenticated read policy so password hashes are never exposed.
+revoke all on public.parent_accounts from anon, authenticated;
+

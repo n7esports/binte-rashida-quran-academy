@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
     (p) => p.id === input.program_id || p.slug === input.program_id || p.title === input.program_id
   );
   const programTitle = matchedProgram?.title || input.program_id;
+  const contactInfo = `${input.phone_whatsapp} | ${input.email}`;
 
   let persisted = false;
   if (isSupabaseServerConfigured()) {
@@ -47,7 +48,9 @@ export async function POST(req: NextRequest) {
         const { error } = await admin.from('trial_requests').insert({
           reference_code: referenceCode,
           parent_name: input.parent_name,
-          contact_info: input.contact_info,
+          contact_info: contactInfo,
+          phone_whatsapp: input.phone_whatsapp,
+          email: input.email,
           student_name: input.student_name,
           student_age: input.student_age,
           program_id: isUuid ? input.program_id : null,
@@ -76,7 +79,9 @@ export async function POST(req: NextRequest) {
       persisted,
       summary: {
         parent_name: input.parent_name,
-        contact_info: input.contact_info,
+        phone_whatsapp: input.phone_whatsapp,
+        email: input.email,
+        contact_info: contactInfo,
         student_name: input.student_name,
         student_age: input.student_age,
         program_title: programTitle,

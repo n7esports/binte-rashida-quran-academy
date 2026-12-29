@@ -11,17 +11,20 @@ import {
   ClipboardCheck,
   FileText,
   LogOut,
+  Mail,
   MessageCircle,
   Star,
+  Trash2,
   UserPlus,
   Users,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { LoginGate } from '@/components/LoginGate';
 import { FALLBACK_PROGRAMS, FALLBACK_TESTIMONIALS, buildWhatsAppUrl } from '@/lib/data';
+import { sendEmailJsNotification } from '@/lib/emailjs';
 import type { AttendanceStatus, TrialStatus } from '@/lib/types';
 
-type Tab = 'trials' | 'students' | 'attendance' | 'reports' | 'programs';
+type Tab = 'trials' | 'students' | 'attendance' | 'reports' | 'parents' | 'programs';
 
 interface DemoTrial {
   id: string;
@@ -51,12 +54,23 @@ interface DemoStudent {
   parent_notified?: boolean;
 }
 
+interface ParentAccount {
+  id: string;
+  username: string;
+  full_name: string;
+  email: string | null;
+  phone_whatsapp: string | null;
+  student_name: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
 const INITIAL_TRIALS: DemoTrial[] = [
   {
     id: '00000000-0000-0000-0000-000000000101',
     reference_code: 'BRQA-4K8M2P',
     parent_name: 'Fatima Zahra',
-    contact_info: '+44 7700 900123',
+    contact_info: '+44 7700 900123 | fatima@example.com',
     student_name: 'Zainab',
     student_age: 7,
     program_title: 'Specialised Learning Support',
@@ -70,7 +84,7 @@ const INITIAL_TRIALS: DemoTrial[] = [
     id: '00000000-0000-0000-0000-000000000102',
     reference_code: 'BRQA-7N2Q9R',
     parent_name: 'Bilal Ahmed',
-    contact_info: 'bilal@example.com',
+    contact_info: '+92 300 5550192 | bilal@example.com',
     student_name: 'Rayyan',
     student_age: 10,
     program_title: 'Quran Reading with Tajweed',
@@ -117,19 +131,17 @@ export default function AdminDashboardPage() {
   const [trials, setTrials] = useState<DemoTrial[]>(INITIAL_TRIALS);
   const [students, setStudents] = useState<DemoStudent[]>(INITIAL_STUDENTS);
   const [notice, setNotice] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch('/api/auth/me')
-      .then((r) => r.json())
-      .then((d) => setAuthenticated(Boolean(d.authenticated && d.role === 'admin')))
-      .catch(() => setAuthenticated(false))
-      .finally(() => setAuthChecked(true));
-  }, []);
-
-  async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    setAuthenticated(false);
-  }
+  // Parent profiles state
+  const [parents, setParents] = useState<ParentAccount[]>([]);
+  const [pFullName, setPFullName] = useState('');
+  const [pUsername, setPUsername] = useState('');
+  const [pPassword, setPPassword] = useState('');
+  const [pEmail, setPEmail] = useState('');
+  const [pPhone, setPPhone] = useState('');
+  const [pStudent, setPStudent] = useState('');
+  const [pSubmitting, setPSubmitting] = useState(false);
 
   // Progress report quick publisher state
   const [reportStudentId, setReportStudentId] = useState(INITIAL_STUDENTS[0].id);
@@ -150,9 +162,101 @@ export default function AdminDashboardPage() {
     },
   ]);
 
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((d) => setAuthenticated(Boolean(d.authenticated && d.role === 'admin')))
+      .catch(() => setAuthenticated(false))
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    fetch('/api/admin/parents')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.parents)) setParents(d.parents);
+      })
+      .catch(() => {});
+  }, [authenticated]);
+
+  async function handleLogout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setAuthenticated(false);
+  }
+
   function notify(msg: string) {
+    setErrorBanner(null);
     setNotice(msg);
-    setTimeout(() => setNotice(null), 4000);
+    setTimeout(() => setNotice(null), 5000);
+  }
+
+  function showError(msg: string) {
+    setNotice(null);
+    setErrorBanner(msg);
+    setTimeout(() => setErrorBanner(null), 7000);
+  }
+
+  async function sendAutomatedEmail(payload: Record<string, string | number>, label: string) {
+    const res = await sendEmailJsNotification(payload);
+    if (res.ok) {
+      notify(`Automated email sent: ${label}`);
+    } else {
+      showError(res.error || 'Could not send automated email.');
+    }
+  }
+
+  async function createParentProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setPSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/parents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: pFullName,
+          username: pUsername,
+          password: pPassword,
+          email: pEmail,
+          phone_whatsapp: pPhone,
+          student_name: pStudent,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showError(data.error || 'Failed to create parent profile.');
+        return;
+      }
+      setParents((prev) => [data.parent, ...prev]);
+      setPFullName('');
+      setPUsername('');
+      setPPassword('');
+      setPEmail('');
+      setPPhone('');
+      setPStudent('');
+      notify(`Parent profile created for "${data.parent.username}".`);
+    } catch {
+      showError('Network error while creating parent profile.');
+    } finally {
+      setPSubmitting(false);
+    }
+  }
+
+  async function deleteParentProfile(parent: ParentAccount) {
+    try {
+      const res = await fetch(`/api/admin/parents?id=${encodeURIComponent(parent.id)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        showError(d.error || 'Failed to delete parent profile.');
+        return;
+      }
+      setParents((prev) => prev.filter((p) => p.id !== parent.id));
+      notify(`Deleted parent profile "${parent.username}".`);
+    } catch {
+      showError('Network error while deleting parent profile.');
+    }
   }
 
   function convertTrialToStudent(trial: DemoTrial) {
@@ -192,18 +296,38 @@ export default function AdminDashboardPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          student_id: student.id.startsWith('0000') ? student.id : '00000000-0000-0000-0000-000000000201',
+          student_id: student.id.startsWith('0000')
+            ? student.id
+            : '00000000-0000-0000-0000-000000000201',
           student_name: student.full_name,
           class_date: new Date().toISOString().slice(0, 10),
           status,
         }),
       });
     } catch {
-      // Keep UI responsive in local preview
+      // Keep UI responsive
     }
 
     if (isAbsent) {
-      notify(`Marked ${student.full_name} absent — missed-class parent alert triggered.`);
+      await sendAutomatedEmail(
+        {
+          name: student.full_name,
+          time: new Date().toLocaleString(),
+          email: 'binterashidaonlinequrantuter@gmail.com',
+          reference_code: 'ATTENDANCE-ALERT',
+          parent_name: 'Parent',
+          contact_info: 'Academy Attendance Alert',
+          student_name: student.full_name,
+          student_age: student.age,
+          program_title: student.program_title,
+          weekly_frequency: student.weekly_frequency,
+          preferred_days: student.preferred_days.join(', '),
+          time_window: student.time_window,
+          adhd_support: student.adhd_support_notes || 'Standard',
+          notes: `${student.full_name} was marked ABSENT on ${new Date().toLocaleDateString()}.`,
+        },
+        `Absence alert for ${student.full_name}`
+      );
     } else {
       notify(`Attendance updated: ${student.full_name} marked ${status}.`);
     }
@@ -243,7 +367,7 @@ export default function AdminDashboardPage() {
       <LoginGate
         role="admin"
         title="Admin Login"
-        subtitle="Sign in with your Admin Login ID and password to manage trials, students, and attendance."
+        subtitle="Sign in with your Admin username and password to manage trials, students, attendance, and parent accounts."
         onSuccess={() => setAuthenticated(true)}
       />
     );
@@ -294,13 +418,18 @@ export default function AdminDashboardPage() {
             <span>{notice}</span>
           </div>
         )}
+        {errorBanner && (
+          <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm">
+            {errorBanner}
+          </div>
+        )}
 
         {/* KPI Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {[
             { label: 'Pending Trial Requests', value: String(pendingCount), icon: Calendar },
             { label: 'Active Students', value: String(students.length), icon: Users },
-            { label: 'Weekly Attendance Rate', value: '96%', icon: ClipboardCheck },
+            { label: 'Parent Accounts', value: String(parents.length), icon: ClipboardCheck },
             { label: 'Average Parent Rating', value: '4.9 / 5', icon: Star },
           ].map((kpi) => {
             const Icon = kpi.icon;
@@ -330,6 +459,7 @@ export default function AdminDashboardPage() {
             { id: 'students' as Tab, label: 'Student Roster', icon: Users },
             { id: 'attendance' as Tab, label: 'Attendance Tracker', icon: Bell },
             { id: 'reports' as Tab, label: 'Progress Reports', icon: FileText },
+            { id: 'parents' as Tab, label: 'Parent Profiles', icon: UserPlus },
             { id: 'programs' as Tab, label: 'Programs & Reviews', icon: BookOpen },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -405,6 +535,34 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        sendAutomatedEmail(
+                          {
+                            name: trial.parent_name,
+                            time: new Date().toLocaleString(),
+                            email: 'binterashidaonlinequrantuter@gmail.com',
+                            reference_code: trial.reference_code,
+                            parent_name: trial.parent_name,
+                            contact_info: trial.contact_info,
+                            student_name: trial.student_name,
+                            student_age: trial.student_age,
+                            program_title: trial.program_title,
+                            weekly_frequency: trial.weekly_frequency,
+                            preferred_days: trial.preferred_days.join(', '),
+                            time_window: trial.time_window,
+                            adhd_support: trial.adhd_support_requested ? 'Yes' : 'No',
+                            notes: 'Sent from Admin Dashboard',
+                          },
+                          `Trial update for ${trial.student_name}`
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 border border-[#659287] text-[#27403A] hover:bg-[#E6F2DD] text-xs font-semibold px-4 py-2.5 rounded-full cursor-pointer"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      Send Email
+                    </button>
                     <a
                       href={buildWhatsAppUrl(
                         `Assalam o Alaikum ${trial.parent_name}, regarding your trial booking ${trial.reference_code} for ${trial.student_name} at Binte Rashida Quran Academy.`
@@ -433,6 +591,136 @@ export default function AdminDashboardPage() {
           </section>
         )}
 
+        {/* Parent Profiles Manager */}
+        {activeTab === 'parents' && (
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={createParentProfile}
+              className="lg:col-span-5 bg-white border border-[#B1D3B9] rounded-3xl p-6 space-y-4"
+            >
+              <div>
+                <h2 className="font-serif text-3xl font-semibold">Create Parent Profile</h2>
+                <p className="text-xs text-[#4B7268] mt-1">
+                  Parents sign in at <strong>/parents</strong> using this username &amp; password.
+                </p>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#4B7268] mb-1">Full Name *</label>
+                <input
+                  required
+                  value={pFullName}
+                  onChange={(e) => setPFullName(e.target.value)}
+                  placeholder="e.g. Ayesha Khan"
+                  className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#4B7268] mb-1">Username *</label>
+                <input
+                  required
+                  value={pUsername}
+                  onChange={(e) => setPUsername(e.target.value)}
+                  placeholder="e.g. ayesha_khan"
+                  className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#4B7268] mb-1">Password *</label>
+                <input
+                  required
+                  type="password"
+                  minLength={6}
+                  value={pPassword}
+                  onChange={(e) => setPPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-2.5 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#4B7268] mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={pEmail}
+                    onChange={(e) => setPEmail(e.target.value)}
+                    placeholder="parent@example.com"
+                    className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#4B7268] mb-1">WhatsApp</label>
+                  <input
+                    type="tel"
+                    value={pPhone}
+                    onChange={(e) => setPPhone(e.target.value)}
+                    placeholder="+92 300..."
+                    className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#4B7268] mb-1">Linked Student Name</label>
+                <input
+                  value={pStudent}
+                  onChange={(e) => setPStudent(e.target.value)}
+                  placeholder="e.g. Ibrahim"
+                  className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-2.5 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={pSubmitting}
+                className="w-full bg-[#4B7268] hover:bg-[#27403A] disabled:opacity-60 text-white text-sm font-medium py-3 rounded-full cursor-pointer"
+              >
+                {pSubmitting ? 'Creating...' : 'Create Parent Account'}
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 bg-white border border-[#B1D3B9] rounded-3xl p-6 space-y-4">
+              <h2 className="font-serif text-3xl font-semibold">
+                Parent Accounts ({parents.length})
+              </h2>
+              {parents.length === 0 ? (
+                <p className="text-sm text-[#4B7268]">
+                  No parent profiles created yet. Use the form on the left to add one.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {parents.map((p) => (
+                    <div
+                      key={p.id}
+                      className="border border-[#B1D3B9] rounded-2xl p-4 bg-[#FAFDF8] flex items-center justify-between gap-4"
+                    >
+                      <div className="space-y-0.5">
+                        <p className="font-serif text-xl font-semibold text-[#27403A]">
+                          {p.full_name}
+                        </p>
+                        <p className="text-xs text-[#4B7268]">
+                          Username: <strong className="text-[#27403A]">{p.username}</strong>
+                          {p.student_name ? ` · Student: ${p.student_name}` : ''}
+                        </p>
+                        {(p.email || p.phone_whatsapp) && (
+                          <p className="text-xs text-[#4B7268]">
+                            {[p.phone_whatsapp, p.email].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => deleteParentProfile(p)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-red-200 text-red-700 hover:bg-red-50 text-xs font-semibold cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         {/* Student Roster */}
         {activeTab === 'students' && (
           <section className="bg-white border border-[#B1D3B9] rounded-3xl p-6 space-y-5">
@@ -441,7 +729,10 @@ export default function AdminDashboardPage() {
               {students.map((s) => (
                 <div key={s.id} className="border border-[#B1D3B9] rounded-2xl p-5 bg-[#FAFDF8] space-y-2">
                   <h3 className="font-serif text-2xl font-semibold">
-                    {s.full_name} <span className="text-base font-sans font-normal text-[#4B7268]">(Age {s.age})</span>
+                    {s.full_name}{' '}
+                    <span className="text-base font-sans font-normal text-[#4B7268]">
+                      (Age {s.age})
+                    </span>
                   </h3>
                   <p className="text-sm text-[#4B7268]">{s.program_title}</p>
                   <p className="text-xs text-[#27403A]">
@@ -464,7 +755,7 @@ export default function AdminDashboardPage() {
             <div>
               <h2 className="font-serif text-3xl font-semibold">Attendance Tracker</h2>
               <p className="text-sm text-[#4B7268] mt-1">
-                Marking a student <strong>Absent</strong> immediately triggers a missed-class parent alert.
+                Marking a student <strong>Absent</strong> triggers an automated EmailJS alert.
               </p>
             </div>
             <div className="space-y-4">
@@ -482,7 +773,7 @@ export default function AdminDashboardPage() {
                       </strong>
                       {s.parent_notified && (
                         <span className="ml-2 text-[#4B7268] font-semibold">
-                          (Parent Notified)
+                          (Alert Sent)
                         </span>
                       )}
                     </p>
@@ -600,7 +891,9 @@ export default function AdminDashboardPage() {
         {activeTab === 'programs' && (
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white border border-[#B1D3B9] rounded-3xl p-6 space-y-4">
-              <h2 className="font-serif text-3xl font-semibold">Active Programs ({FALLBACK_PROGRAMS.length})</h2>
+              <h2 className="font-serif text-3xl font-semibold">
+                Active Programs ({FALLBACK_PROGRAMS.length})
+              </h2>
               <div className="space-y-2.5">
                 {FALLBACK_PROGRAMS.map((p) => (
                   <div
@@ -625,7 +918,9 @@ export default function AdminDashboardPage() {
                   <div key={t.id} className="border border-[#B1D3B9]/70 rounded-xl p-4 bg-[#FAFDF8]">
                     <div className="flex items-center justify-between text-xs mb-1.5">
                       <span className="font-semibold text-[#27403A]">{t.parent_name}</span>
-                      <span className="text-[#4B7268]">{t.country} · {t.rating}/5</span>
+                      <span className="text-[#4B7268]">
+                        {t.country} · {t.rating}/5
+                      </span>
                     </div>
                     <p className="text-sm text-[#27403A]/80">“{t.comment}”</p>
                   </div>

@@ -12,7 +12,7 @@ interface LoginGateProps {
 }
 
 export function LoginGate({ role, title, subtitle, onSuccess }: LoginGateProps) {
-  const [loginId, setLoginId] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -25,11 +25,11 @@ export function LoginGate({ role, title, subtitle, onSuccess }: LoginGateProps) 
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ loginId, password, role }),
+        body: JSON.stringify({ username, password, role }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Invalid Login ID or password.');
+        setError(data.error || 'Invalid username or password.');
         return;
       }
       onSuccess();
@@ -62,17 +62,17 @@ export function LoginGate({ role, title, subtitle, onSuccess }: LoginGateProps) 
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="login-id" className="block text-sm font-medium text-[#27403A] mb-1.5">
-              Login ID
+            <label htmlFor="login-username" className="block text-sm font-medium text-[#27403A] mb-1.5">
+              Username
             </label>
             <input
-              id="login-id"
+              id="login-username"
               type="text"
               required
               autoComplete="username"
-              value={loginId}
-              onChange={(e) => setLoginId(e.target.value)}
-              placeholder={role === 'admin' ? 'binterashidaonlinequrantuter@gmail.com' : 'parent@binterashidaacademy.com'}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder={role === 'admin' ? 'admin' : 'Enter your username'}
               className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#659287]"
             />
           </div>

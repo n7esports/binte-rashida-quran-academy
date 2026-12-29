@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import emailjs from '@emailjs/browser';
+import { sendEmailJsNotification } from '@/lib/emailjs';
 import {
   ArrowRight,
   Bell,
@@ -101,7 +101,8 @@ export function AcademyLanding({
 
   // Free trial form state
   const [parentName, setParentName] = useState('');
-  const [contactInfo, setContactInfo] = useState('');
+  const [phoneWhatsapp, setPhoneWhatsapp] = useState('');
+  const [email, setEmail] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentAge, setStudentAge] = useState('8');
   const [selectedProgramId, setSelectedProgramId] = useState(
@@ -199,7 +200,8 @@ export function AcademyLanding({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           parent_name: parentName,
-          contact_info: contactInfo,
+          phone_whatsapp: phoneWhatsapp,
+          email,
           student_name: studentName,
           student_age: Number(studentAge),
           program_id: selectedProgramId,
@@ -216,35 +218,27 @@ export function AcademyLanding({
         return;
       }
 
-      // Send booking alert via EmailJS
-      const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'service_er01ztv';
-      const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || 'template_xpv05oy';
-      const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'BliE9hNNs1ci-dqSq';
-      if (templateId) {
-        emailjs
-          .send(
-            serviceId,
-            templateId,
-            {
-              name: parentName,
-              time: new Date().toLocaleString(),
-              email: contactInfo.includes('@') ? contactInfo : 'binterashidaonlinequrantuter@gmail.com',
-              reference_code: data.reference_code,
-              parent_name: parentName,
-              contact_info: contactInfo,
-              student_name: studentName,
-              student_age: studentAge,
-              program_title: data.program_title,
-              weekly_frequency: trialFreq,
-              preferred_days: trialDays.join(', '),
-              time_window: timeWindow,
-              adhd_support: adhdSupport ? 'Yes (ADHD / individual pacing requested)' : 'No',
-              notes: notes || 'None',
-            },
-            { publicKey }
-          )
-          .catch((err) => console.error('[emailjs] Failed to send notification:', err));
-      }
+      // Send booking alert via EmailJS (non-blocking so booking confirmation always shows)
+      sendEmailJsNotification({
+        name: parentName,
+        time: new Date().toLocaleString(),
+        email,
+        reference_code: data.reference_code,
+        parent_name: parentName,
+        contact_info: `${phoneWhatsapp} | ${email}`,
+        student_name: studentName,
+        student_age: studentAge,
+        program_title: data.program_title,
+        weekly_frequency: trialFreq,
+        preferred_days: trialDays.join(', '),
+        time_window: timeWindow,
+        adhd_support: adhdSupport ? 'Yes (ADHD / individual pacing requested)' : 'No',
+        notes: notes || 'None',
+      }).then((result) => {
+        if (!result.ok && result.error) {
+          console.warn('[emailjs]', result.error);
+        }
+      });
 
       setConfirmation(data);
       showToast(`Trial booked! Reference: ${data.reference_code}`);
@@ -1065,16 +1059,30 @@ export function AcademyLanding({
                   />
                 </div>
                 <div>
-                  <label htmlFor="contact-info" className="block text-sm font-medium text-[#27403A] mb-1.5">
-                    WhatsApp Number or Email *
+                  <label htmlFor="phone-whatsapp" className="block text-sm font-medium text-[#27403A] mb-1.5">
+                    WhatsApp / Phone Number *
                   </label>
                   <input
-                    id="contact-info"
-                    type="text"
+                    id="phone-whatsapp"
+                    type="tel"
                     required
-                    value={contactInfo}
-                    onChange={(e) => setContactInfo(e.target.value)}
-                    placeholder="e.g. +92 300 1234567 or email@example.com"
+                    value={phoneWhatsapp}
+                    onChange={(e) => setPhoneWhatsapp(e.target.value)}
+                    placeholder="e.g. +92 300 1234567"
+                    className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#659287]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="trial-email" className="block text-sm font-medium text-[#27403A] mb-1.5">
+                    Email Address *
+                  </label>
+                  <input
+                    id="trial-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="e.g. parent@example.com"
                     className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#659287]"
                   />
                 </div>

@@ -2,10 +2,15 @@ import { z } from 'zod';
 
 export const trialRequestSchema = z.object({
   parent_name: z.string().trim().min(2, 'Please enter parent or guardian name').max(120),
-  contact_info: z
+  phone_whatsapp: z
     .string()
     .trim()
-    .min(5, 'Please enter a valid WhatsApp number or email address')
+    .min(7, 'Please enter a valid WhatsApp / phone number')
+    .max(40),
+  email: z
+    .string()
+    .trim()
+    .email('Please enter a valid email address')
     .max(160),
   student_name: z.string().trim().min(2, 'Please enter student name').max(120),
   student_age: z.coerce
@@ -24,6 +29,20 @@ export const trialRequestSchema = z.object({
 });
 
 export type TrialRequestInput = z.infer<typeof trialRequestSchema>;
+
+export const parentAccountCreateSchema = z.object({
+  full_name: z.string().trim().min(2, 'Full name is required').max(120),
+  username: z
+    .string()
+    .trim()
+    .min(3, 'Username must be at least 3 characters')
+    .max(60)
+    .regex(/^[a-zA-Z0-9._-]+$/, 'Username can only contain letters, numbers, dots, underscores, or hyphens'),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+  email: z.string().trim().email('Valid email is required').max(160).optional().or(z.literal('')),
+  phone_whatsapp: z.string().trim().max(40).optional().or(z.literal('')),
+  student_name: z.string().trim().max(120).optional().or(z.literal('')),
+});
 
 export const attendanceUpdateSchema = z.object({
   student_id: z.string().uuid(),
