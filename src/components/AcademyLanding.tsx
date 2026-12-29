@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import emailjs from '@emailjs/browser';
 import {
   ArrowRight,
   Bell,
@@ -214,6 +215,37 @@ export function AcademyLanding({
         setFormError(data.error || 'Could not submit your request. Please try again.');
         return;
       }
+
+      // Send booking alert via EmailJS (if Template ID is configured)
+      const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'service_er01ztv';
+      const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || '';
+      const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'BliE9hNNs1ci-dqSq';
+      if (templateId) {
+        emailjs
+          .send(
+            serviceId,
+            templateId,
+            {
+              name: parentName,
+              time: new Date().toLocaleString(),
+              email: contactInfo.includes('@') ? contactInfo : 'binterashidaonlinequrantuter@gmail.com',
+              reference_code: data.reference_code,
+              parent_name: parentName,
+              contact_info: contactInfo,
+              student_name: studentName,
+              student_age: studentAge,
+              program_title: data.program_title,
+              weekly_frequency: trialFreq,
+              preferred_days: trialDays.join(', '),
+              time_window: timeWindow,
+              adhd_support: adhdSupport ? 'Yes (ADHD / individual pacing requested)' : 'No',
+              notes: notes || 'None',
+            },
+            { publicKey }
+          )
+          .catch((err) => console.error('[emailjs] Failed to send notification:', err));
+      }
+
       setConfirmation(data);
       showToast(`Trial booked! Reference: ${data.reference_code}`);
     } catch {
