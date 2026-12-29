@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   const expectedId =
     role === 'admin'
-      ? process.env.ADMIN_LOGIN_ID || 'binterashidaonlinequrantutor@gmail.com'
+      ? process.env.ADMIN_LOGIN_ID || 'binterashidaonlinequrantuter@gmail.com'
       : process.env.PARENT_LOGIN_ID || 'parent@binterashidaacademy.com';
 
   const expectedPassword =

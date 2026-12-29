@@ -72,7 +72,7 @@ export function LoginGate({ role, title, subtitle, onSuccess }: LoginGateProps) 
               autoComplete="username"
               value={loginId}
               onChange={(e) => setLoginId(e.target.value)}
-              placeholder={role === 'admin' ? 'binterashidaonlinequrantutor@gmail.com' : 'parent@binterashidaacademy.com'}
+              placeholder={role === 'admin' ? 'binterashidaonlinequrantuter@gmail.com' : 'parent@binterashidaacademy.com'}
               className="w-full rounded-xl border border-[#B1D3B9] bg-[#FAFDF8] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#659287]"
             />
           </div>
