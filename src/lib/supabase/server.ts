@@ -1,5 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
-import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
 function getSupabaseKey(): string | undefined {
@@ -15,6 +15,21 @@ export function isSupabaseServerConfigured(): boolean {
       getSupabaseKey() &&
       !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('your-project-ref')
   );
+}
+
+/**
+ * Cookie-free public Supabase client for reading public tables (programs, faqs, testimonials).
+ * Safe to use during Next.js static prerendering.
+ */
+export function createPublicSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = getSupabaseKey();
+  if (!url || !key || url.includes('your-project-ref')) {
+    return null;
+  }
+  return createSupabaseClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
 }
 
 export async function createServerSupabase() {
@@ -46,7 +61,7 @@ export function createAdminSupabase() {
   if (!url || !serviceKey || url.includes('your-project-ref')) {
     return null;
   }
-  return createSupabaseAdmin(url, serviceKey, {
+  return createSupabaseClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }

@@ -216,9 +216,9 @@ export function AcademyLanding({
         return;
       }
 
-      // Send booking alert via EmailJS (if Template ID is configured)
+      // Send booking alert via EmailJS
       const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'service_er01ztv';
-      const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || '';
+      const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || 'template_xpv05oy';
       const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'BliE9hNNs1ci-dqSq';
       if (templateId) {
         emailjs

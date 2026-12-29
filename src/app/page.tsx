@@ -1,17 +1,17 @@
 import { AcademyLanding } from '@/components/AcademyLanding';
 import { FALLBACK_FAQS, FALLBACK_PROGRAMS, FALLBACK_TESTIMONIALS } from '@/lib/data';
-import { createServerSupabase, isSupabaseServerConfigured } from '@/lib/supabase/server';
+import { createPublicSupabase } from '@/lib/supabase/server';
 
-
+export const instant = false;
 
 export default async function HomePage() {
   let programs = FALLBACK_PROGRAMS;
   let faqs = FALLBACK_FAQS;
   let testimonials = FALLBACK_TESTIMONIALS;
 
-  if (isSupabaseServerConfigured()) {
+  const supabase = createPublicSupabase();
+  if (supabase) {
     try {
-      const supabase = await createServerSupabase();
       const [programsRes, faqsRes, testimonialsRes] = await Promise.all([
         supabase
           .from('programs')

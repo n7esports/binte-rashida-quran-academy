@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { FALLBACK_FAQS, FALLBACK_PROGRAMS, FALLBACK_TESTIMONIALS } from '@/lib/data';
-import { createServerSupabase, isSupabaseServerConfigured } from '@/lib/supabase/server';
+import { createPublicSupabase } from '@/lib/supabase/server';
 
 export async function GET() {
-  if (!isSupabaseServerConfigured()) {
+  const supabase = createPublicSupabase();
+  if (!supabase) {
     return NextResponse.json({
       source: 'fallback',
       programs: FALLBACK_PROGRAMS,
@@ -13,7 +14,6 @@ export async function GET() {
   }
 
   try {
-    const supabase = await createServerSupabase();
     const [programsRes, faqsRes, testimonialsRes] = await Promise.all([
       supabase
         .from('programs')
